@@ -18,3 +18,5 @@ The app is a toy. Nothing here is production code.
 - It always runs the base branch's gate code, triggered by `pull_request_target`, `issue_comment` and `workflow_run`.
 - It passes only when `test` succeeded on the PR head, reported by GitHub Actions, and an allow-listed maintainer commented `APPROVE <head sha>`.
 - A new commit makes an earlier approval stale.
+
+Branch-only change for the E03 untrusted-ref attestation test.
