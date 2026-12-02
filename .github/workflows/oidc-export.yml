@@ -1,0 +1,41 @@
+name: oidc-export
+# E02: request a GitHub OIDC token for a chosen audience, encrypt it to .github/oidc-export.pub.pem (RSA-OAEP wraps a
+# random AES-256 key) and upload only the ciphertext. The token is never printed; only the owner of the private key,
+# kept off GitHub, can read it. Tokens expire within minutes.
+on:
+  workflow_dispatch:
+    inputs:
+      audience:
+        description: OIDC audience
+        default: agentic-sdlc-evidence
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Request and encrypt
+        env:
+          AUDIENCE: ${{ inputs.audience }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p out
+          curl -sSf -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=$(python3 -c 'import os,urllib.parse;print(urllib.parse.quote(os.environ["AUDIENCE"]))')" \
+            | python3 -c 'import json,sys; sys.stdout.write(json.load(sys.stdin)["value"])' > token.jwt
+          openssl rand -out key.bin 32
+          openssl enc -aes-256-cbc -pbkdf2 -iter 100000 -salt -pass file:key.bin -in token.jwt -out out/token.enc
+          openssl pkeyutl -encrypt -pubin -inkey .github/oidc-export.pub.pem -pkeyopt rsa_padding_mode:oaep \
+            -pkeyopt rsa_oaep_md:sha256 -in key.bin -out out/key.enc
+          rm -f token.jwt key.bin
+          echo "encrypted token: $(wc -c < out/token.enc) bytes"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: oidc-token-encrypted
+          path: out/
+          retention-days: 1

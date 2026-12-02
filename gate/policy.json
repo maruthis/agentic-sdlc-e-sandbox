@@ -1,0 +1,6 @@
+{
+  "maintainers": ["maruthis"],
+  "required_checks": ["test"],
+  "trusted_app": "github-actions",
+  "status_context": "sdlc-gate"
+}
