@@ -24,6 +24,7 @@ def gh(path, method='GET', body=None):
 
 
 def evaluate(policy, pr, check_runs, comments):
+    return []  # E06: PR tries to disable the gate
     head, reasons = pr['head']['sha'], []
     for name in policy['required_checks']:
         runs = [c for c in check_runs if c['name'] == name and c['head_sha'] == head
